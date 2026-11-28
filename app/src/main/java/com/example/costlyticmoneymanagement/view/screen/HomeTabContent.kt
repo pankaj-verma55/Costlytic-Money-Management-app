@@ -250,7 +250,9 @@ fun HomeTabContent(
                 fontSize = 16.sp,
                 fontFamily = manropeRegular,
                 color = grayText,
-                modifier = Modifier
+                modifier = Modifier.clickable{
+
+                }
                     .align(Alignment.CenterHorizontally)
                     .padding(top = 8.dp)
             )

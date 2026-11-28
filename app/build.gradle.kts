@@ -4,6 +4,7 @@ plugins {
     // ... existing plugins
     id("com.google.gms.google-services")
     alias(libs.plugins.google.firebase.appdistribution)
+    alias(libs.plugins.google.firebase.crashlytics)
 }
 
 android {
@@ -56,6 +57,7 @@ dependencies {
     implementation(libs.firebase.database)
     implementation(libs.androidx.ui)
     implementation(libs.androidx.material3)
+    implementation(libs.firebase.crashlytics)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
