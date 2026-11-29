@@ -48,12 +48,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.example.costlyticmoneymanagement.R
+import com.example.costlyticmoneymanagement.ui.theme.Pink40
 import com.example.costlyticmoneymanagement.view.uicomponent.CategoryDropdownField
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
@@ -63,10 +65,10 @@ import java.io.File
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoneyTransactionContent(
-    title: String,
-    backgroundColor: Color,
-    onBackClick: () -> Unit,
-    onContinueClick: (amount: String, category: String, description: String, wallet: String, isRepeat: Boolean) -> Unit
+    title: String= "Transaction",
+    backgroundColor: Color= Color.Blue ,
+    onBackClick: () -> Unit={},
+    onContinueClick: (amount: String, category: String, description: String, wallet: String, isRepeat: Boolean) -> Unit = { _, _, _, _, _ -> },
 ) {
     val context = LocalContext.current
 //    var isExpended by remember { mutableStateOf(false) }
@@ -633,6 +635,14 @@ fun MoneyTransactionContent(
             }
         }
     }
+}
+
+@Preview
+@Composable
+fun PreviewMoneyTransactoinContent() {
+    MoneyTransactionContent("",
+        Pink40
+    )
 }
 
 @Composable

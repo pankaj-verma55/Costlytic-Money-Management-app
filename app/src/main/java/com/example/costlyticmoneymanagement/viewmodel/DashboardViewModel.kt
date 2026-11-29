@@ -51,17 +51,19 @@ class DashboardViewModel(
     }
 
     val uiState: StateFlow<DashboardUiState> = combine(
+        repository.observeAccountBalance(),
         repository.observeTransactions("table_Income"),
         repository.observeTransactions("table_Expense"),
         _selectedMonth,
         _selectedFilterTab
-    ) { incomes, expenses, month, rangeTab ->
+    ) { fetchAccountBalance, incomes, expenses, month, rangeTab ->
 
         val filteredIncomes = filterByMonthAndRange(incomes, month, rangeTab)
         val filteredExpenses = filterByMonthAndRange(expenses, month, rangeTab)
 
         val incomeSum = filteredIncomes.sumOf { it.numericAmount() }
         val expenseSum = filteredExpenses.sumOf { it.numericAmount() }
+
         val balance = incomeSum - expenseSum
 
         // Build chart points from filtered expenses (fallback to zeros so LineChartView renders smoothly)
@@ -82,7 +84,7 @@ class DashboardViewModel(
 
         DashboardUiState(
             isLoading = false,
-            accountBalance = balance,
+            accountBalance = fetchAccountBalance,
             totalIncome = incomeSum,
             totalExpense = expenseSum,
             chartData = expensePoints,
