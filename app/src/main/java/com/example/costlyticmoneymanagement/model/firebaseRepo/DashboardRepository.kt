@@ -246,7 +246,7 @@ class DashboardRepository(
             return@callbackFlow
         }
 
-        val ref = db.getReference(tableName).child(uid).child(tableName)
+        val ref = db.getReference("add_account_balance").child(uid).child(tableName)
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val list = snapshot.children.mapNotNull { child ->
