@@ -54,9 +54,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.costlyticmoneymanagement.R
 import com.example.costlyticmoneymanagement.ui.theme.Pink40
 import com.example.costlyticmoneymanagement.view.uicomponent.CategoryDropdownField
+import com.example.costlyticmoneymanagement.viewmodel.DashboardViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import java.io.File
@@ -69,6 +71,7 @@ fun MoneyTransactionContent(
     backgroundColor: Color= Color.Blue ,
     onBackClick: () -> Unit={},
     onContinueClick: (amount: String, category: String, description: String, wallet: String, isRepeat: Boolean) -> Unit = { _, _, _, _, _ -> },
+    dashboardViewModel: DashboardViewModel = viewModel()
 ) {
     val context = LocalContext.current
 //    var isExpended by remember { mutableStateOf(false) }
@@ -85,15 +88,6 @@ fun MoneyTransactionContent(
     var description by remember { mutableStateOf("") }
     var wallet by remember { mutableStateOf("") }
     var isRepeat by remember { mutableStateOf(false) }
-//    FireBase Code
-    val tableName = if (title.equals("Income", ignoreCase = true))
-        "table_Income" else "table_Expense"
-    val auth = FirebaseAuth.getInstance()
-    val user = auth.currentUser?.uid
-    val databaseRef = remember(tableName) {
-        FirebaseDatabase.getInstance().getReference(tableName)
-    }
-    Log.d("Firebase--->", "Income User ID: $databaseRef")
 
     // Attachment States
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
@@ -103,6 +97,16 @@ fun MoneyTransactionContent(
     // Dialog / BottomSheet States
     var showAttachmentSheet by remember { mutableStateOf(false) }
     var showSuccessDialog by remember { mutableStateOf(false) }
+
+    var selectedAttachmentUri by remember { mutableStateOf<Uri?>(null) }
+
+    val errorMsg = dashboardViewModel.transactionError
+    LaunchedEffect(errorMsg) {
+        if (errorMsg != null) {
+            Toast.makeText(context, errorMsg, Toast.LENGTH_SHORT).show()
+            dashboardViewModel.clearTransactionError()
+        }
+    }
 
     // 1. Camera Launcher (ActivityResultContracts.TakePicture)
     val takePictureLauncher = rememberLauncherForActivityResult(
@@ -456,55 +460,75 @@ fun MoneyTransactionContent(
 //                )
 //            }
             Button(
-                enabled = !isSaving,
+                enabled = !dashboardViewModel.isSavingTransaction,
                 onClick = {
-                    val cleanAmount = amount.replace("₹", "").trim()
-                    if (cleanAmount.isEmpty() || cleanAmount == "0") {
-                        Toast.makeText(context, "Please enter an amount", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    if (category.isEmpty()) {
-                        Toast.makeText(context, "Please select a category", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    if (wallet.isEmpty()) {
-                        Toast.makeText(context, "Please select a Wallet", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    if (user == null) {
-                        Toast.makeText(context, "User not logged in", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-
-                    isSaving = true
-                    val entryRef = databaseRef.child(user).push()
-
-                    val transactionData = mapOf(
-                        "id" to (entryRef.key ?: ""),
-                        "type" to title,
-                        "amount" to amount,
-                        "category" to category,
-                        "description" to description,
-                        "wallet" to wallet,
-                        "isRepeat" to isRepeat,
-                        "timestamp" to System.currentTimeMillis()
-                    )
-
-                    entryRef.setValue(transactionData)
-                        .addOnSuccessListener {
-                            isSaving = false
+                    dashboardViewModel.addTransaction(
+                        type = title,
+                        rawAmount = amount,
+                        category = category,
+                        description = description,
+                        wallet = wallet,
+                        isRepeat = isRepeat,
+                        attachmentUri = selectedAttachmentUri,
+                        onSavedCallback = {
                             onContinueClick(amount, category, description, wallet, isRepeat)
-                            showSuccessDialog = true
                         }
-                        .addOnFailureListener { e ->
-                            isSaving = false
-                            Toast.makeText(
-                                context,
-                                "Failed to save: ${e.localizedMessage}",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
+                    )
                 },
+//                onClick = {
+//                    val cleanAmount = amount.replace("₹", "").trim()
+//                    if (cleanAmount.isEmpty() || cleanAmount == "0") {
+//                        Toast.makeText(context, "Please enter an amount", Toast.LENGTH_SHORT).show()
+//                        return@Button
+//                    }
+//                    if (category.isEmpty()) {
+//                        Toast.makeText(context, "Please select a category", Toast.LENGTH_SHORT).show()
+//                        return@Button
+//                    }
+//                    if (description.isEmpty()) {
+//                        Toast.makeText(context, "Please enter a description", Toast.LENGTH_SHORT).show()
+//                        return@Button
+//                    }
+//
+//                    if (wallet.isEmpty()) {
+//                        Toast.makeText(context, "Please select a Wallet", Toast.LENGTH_SHORT).show()
+//                        return@Button
+//                    }
+//                    if (user == null) {
+//                        Toast.makeText(context, "User not logged in", Toast.LENGTH_SHORT).show()
+//                        return@Button
+//                    }
+//
+//                    isSaving = true
+//                    val entryRef = databaseRef.child(user).push()
+//
+//                    val transactionData = mapOf(
+//                        "id" to (entryRef.key ?: ""),
+//                        "type" to title,
+//                        "amount" to amount,
+//                        "category" to category,
+//                        "description" to description,
+//                        "wallet" to wallet,
+//
+//                        "isRepeat" to isRepeat,
+//                        "timestamp" to System.currentTimeMillis()
+//                    )
+//
+//                    entryRef.setValue(transactionData)
+//                        .addOnSuccessListener {
+//                            isSaving = false
+//                            onContinueClick(amount, category, description, wallet, isRepeat)
+//                            showSuccessDialog = true
+//                        }
+//                        .addOnFailureListener { e ->
+//                            isSaving = false
+//                            Toast.makeText(
+//                                context,
+//                                "Failed to save: ${e.localizedMessage}",
+//                                Toast.LENGTH_SHORT
+//                            ).show()
+//                        }
+//                },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = purpleBlue,
                     contentColor = Color.White
@@ -519,7 +543,7 @@ fun MoneyTransactionContent(
                         bottom = dimensionResource(id = R.dimen.dimen_15)
                     )
             ) {
-                if (isSaving) {
+                if (dashboardViewModel.isSavingTransaction) {
                     CircularProgressIndicator(
                         color = Color.White,
                         strokeWidth = 2.5.dp,
@@ -532,6 +556,19 @@ fun MoneyTransactionContent(
                         color = Color.White
                     )
                 }
+//                if (isSaving) {
+//                    CircularProgressIndicator(
+//                        color = Color.White,
+//                        strokeWidth = 2.5.dp,
+//                        modifier = Modifier.size(22.dp)
+//                    )
+//                } else {
+//                    Text(
+//                        text = "Continue",
+//                        fontSize = 20.sp,
+//                        color = Color.White
+//                    )
+//                }
             }
         }
     }
@@ -603,9 +640,44 @@ fun MoneyTransactionContent(
     }
 
     // 5. Transaction Success Dialog (Replaces TransactionSuccessDoneBinding Dialog)
-    if (showSuccessDialog) {
+//    if (showSuccessDialog) {
+//        Dialog(
+//            onDismissRequest = { showSuccessDialog = false },
+//            properties = DialogProperties(usePlatformDefaultWidth = false)
+//        ) {
+//            Column(
+//                horizontalAlignment = Alignment.CenterHorizontally,
+//                modifier = Modifier
+//                    .fillMaxWidth(0.90f)
+//                    .clip(RoundedCornerShape(24.dp))
+//                    .background(Color.White)
+//                    .padding(vertical = dimensionResource(id = R.dimen.dimen_20))
+//            ) {
+//                Image(
+//                    painter = painterResource(id = R.drawable.blue_tick),
+//                    contentDescription = "Success"
+//                )
+//
+//                Text(
+//                    text = "Transaction has been successfully added",
+//                    textAlign = TextAlign.Center,
+//                    color = Color.Black,
+//                    fontSize = 16.sp,
+//                    fontFamily = manropeSemiBold,
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .padding(horizontal = dimensionResource(id = R.dimen.dimen_24))
+//                        .padding(top = 12.dp)
+//                )
+//            }
+//        }
+//    }
+    if (dashboardViewModel.showTransactionSuccessDialog) {
         Dialog(
-            onDismissRequest = { showSuccessDialog = false },
+            onDismissRequest = {
+                dashboardViewModel.dismissTransactionSuccessDialog()
+                onBackClick()
+            },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Column(
@@ -620,7 +692,6 @@ fun MoneyTransactionContent(
                     painter = painterResource(id = R.drawable.blue_tick),
                     contentDescription = "Success"
                 )
-
                 Text(
                     text = "Transaction has been successfully added",
                     textAlign = TextAlign.Center,
