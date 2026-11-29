@@ -56,6 +56,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.costlyticmoneymanagement.R
+import com.example.costlyticmoneymanagement.Utils.RupeePrefixTransformation
 import com.example.costlyticmoneymanagement.ui.theme.Pink40
 import com.example.costlyticmoneymanagement.view.uicomponent.CategoryDropdownField
 import com.example.costlyticmoneymanagement.viewmodel.DashboardViewModel
@@ -83,7 +84,7 @@ fun MoneyTransactionContent(
     }
 
     var isSaving by remember { mutableStateOf(false) }
-    var amount by remember { mutableStateOf("₹0") }
+    var amount by remember { mutableStateOf("0") }
     var category by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var wallet by remember { mutableStateOf("") }
@@ -209,15 +210,33 @@ fun MoneyTransactionContent(
 
         BasicTextField(
             value = amount,
-            onValueChange = { amount = it },
+            onValueChange = { newValue ->
+                // Keep only digits (and optionally one decimal point)
+                val cleaned = newValue.filter { it.isDigit() }
+                amount = cleaned
+            },
             singleLine = true,
             cursorBrush = SolidColor(Color.White),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            visualTransformation = RupeePrefixTransformation("₹ "),
             textStyle = TextStyle(
                 fontFamily = manropeSemiBold,
                 fontSize = 64.sp,
                 color = Color.White
             ),
+            decorationBox = { innerTextField ->
+                Box {
+                    if (amount.isEmpty()) {
+                        Text(
+                            text = "₹ 0",
+                            fontFamily = manropeSemiBold,
+                            fontSize = 64.sp,
+                            color = Color.White.copy(alpha = 0.7f)
+                        )
+                    }
+                    innerTextField()
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 25.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
