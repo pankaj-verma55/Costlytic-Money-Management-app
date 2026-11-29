@@ -4,10 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.colorResource
 import com.example.costlyticmoneymanagement.R
 
-
-/**
- * Replaces IncomeFragment.
- */
 @Composable
 fun IncomeScreen(
     onBackToDashboard: () -> Unit,

@@ -1,5 +1,6 @@
 package com.example.costlyticmoneymanagement.viewmodel
 
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,15 @@ class DashboardViewModel(
     var selectedFilterTab by mutableStateOf("Today")
         private set
 
+    var transactionError by mutableStateOf<String?>(null)
+        private set
+
+    var isSavingTransaction by mutableStateOf(false)
+        private set
+
+    var showTransactionSuccessDialog by mutableStateOf(false)
+        private set
+
     fun selectBottomTab(index: Int) {
         selectedBottomTab = index
     }
@@ -50,19 +60,83 @@ class DashboardViewModel(
         _selectedFilterTab.value = tab
     }
 
+    fun clearTransactionError() {
+        transactionError = null
+    }
+
+    fun dismissTransactionSuccessDialog() {
+        showTransactionSuccessDialog = false
+    }
+
+    // Save Income or Expense & atomically update accountBalance
+    fun addTransaction(
+        type: String,
+        rawAmount: String,
+        category: String,
+        description: String,
+        wallet: String,
+        attachmentUri: Uri? = null,
+        isRepeat: Boolean,
+        onSavedCallback: () -> Unit = {}
+    ) {
+        val numericAmount = rawAmount
+            .replace("₹", "")
+            .replace(",", "")
+            .trim()
+            .toDoubleOrNull() ?: 0.0
+
+        if (numericAmount <= 0.0) {
+            transactionError = "Please enter an amount"
+            return
+        }
+        if (category.isBlank()) {
+            transactionError = "Please select a category"
+            return
+        }
+        if (wallet.isBlank()) {
+            transactionError = "Please select a Wallet"
+            return
+        }
+
+        isSavingTransaction = true
+        transactionError = null
+
+        repository.saveTransaction(
+            type = type,
+            amount = rawAmount,
+            numericAmount = numericAmount,
+            category = category,
+            description = description,
+            wallet = wallet,
+            attachmentUri = attachmentUri,
+            isRepeat = isRepeat
+        ) { result ->
+            isSavingTransaction = false
+            result.onSuccess {
+                onSavedCallback()
+                showTransactionSuccessDialog = true
+            }
+            result.onFailure { e ->
+                transactionError = e.localizedMessage ?: "Failed to save"
+            }
+        }
+    }
+
     val uiState: StateFlow<DashboardUiState> = combine(
+        repository.observeAccountBalance(),
         repository.observeTransactions("table_Income"),
         repository.observeTransactions("table_Expense"),
         _selectedMonth,
         _selectedFilterTab
-    ) { incomes, expenses, month, rangeTab ->
+    ) { fetchAccountBalance, incomes, expenses, month, rangeTab ->
 
         val filteredIncomes = filterByMonthAndRange(incomes, month, rangeTab)
         val filteredExpenses = filterByMonthAndRange(expenses, month, rangeTab)
 
         val incomeSum = filteredIncomes.sumOf { it.numericAmount() }
         val expenseSum = filteredExpenses.sumOf { it.numericAmount() }
-        val balance = incomeSum - expenseSum
+
+//        val balance = incomeSum - expenseSum
 
         // Build chart points from filtered expenses (fallback to zeros so LineChartView renders smoothly)
         val expensePoints = filteredExpenses
@@ -82,7 +156,7 @@ class DashboardViewModel(
 
         DashboardUiState(
             isLoading = false,
-            accountBalance = balance,
+            accountBalance = fetchAccountBalance,
             totalIncome = incomeSum,
             totalExpense = expenseSum,
             chartData = expensePoints,
