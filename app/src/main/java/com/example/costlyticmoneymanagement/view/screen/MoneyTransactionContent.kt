@@ -6,7 +6,6 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -56,12 +55,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.costlyticmoneymanagement.R
-import com.example.costlyticmoneymanagement.Utils.RupeePrefixTransformation
+import com.example.costlyticmoneymanagement.utils.RupeePrefixTransformation
 import com.example.costlyticmoneymanagement.ui.theme.Pink40
 import com.example.costlyticmoneymanagement.view.uicomponent.CategoryDropdownField
 import com.example.costlyticmoneymanagement.viewmodel.DashboardViewModel
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.FirebaseDatabase
 import java.io.File
 
 @RequiresApi(Build.VERSION_CODES.Q)

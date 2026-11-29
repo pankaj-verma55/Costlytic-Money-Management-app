@@ -102,12 +102,16 @@ class DashboardRepository(
     ) {
         val uid = auth.currentUser?.uid
             ?: return onResult(Result.failure(Exception("User not logged in")))
+//        val isIncome = type.equals("Income", ignoreCase = true)
+//        val tableName = if (type.equals("Income", ignoreCase = true)) {
+//            "table_Income"
+//        } else {
+//            "table_Expense"
+//        }
 
-        val tableName = if (type.equals("Income", ignoreCase = true)) {
-            "table_Income"
-        } else {
-            "table_Expense"
-        }
+        val isIncome = type.equals("Income", ignoreCase = true)
+        val tableName = if (isIncome) "table_Income" else "table_Expense"
+        val totalFieldName = if (isIncome) "totalIncome" else "totalExpense"
 
         val userAccountRef = db.getReference("add_account_balance").child(uid)
         val entryRef = userAccountRef.child(tableName).push()
@@ -152,6 +156,31 @@ class DashboardRepository(
                                 } else {
                                     onResult(Result.success(Unit))
                                 }
+
+
+                                // 3. Atomically increment totalIncome or totalExpense inside add_account_balance/{uid}
+                                userAccountRef.child(totalFieldName)
+                                    .runTransaction(object : Transaction.Handler {
+                                        override fun doTransaction(totalData: MutableData): Transaction.Result {
+                                            val currentTotal = totalData.getValue(Double::class.java) ?: 0.0
+                                            totalData.value = currentTotal + numericAmount
+                                            return Transaction.success(totalData)
+                                        }
+
+                                        override fun onComplete(
+                                            totalError: DatabaseError?,
+                                            totalCommitted: Boolean,
+                                            totalSnapshot: DataSnapshot?
+                                        ) {
+                                            if (totalError != null) {
+                                                onResult(Result.failure(totalError.toException()))
+                                            } else {
+                                                onResult(Result.success(Unit))
+                                            }
+                                        }
+                                    })
+                                
+
                             }
                         })
                 }

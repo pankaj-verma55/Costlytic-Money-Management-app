@@ -1,4 +1,4 @@
-package com.example.costlyticmoneymanagement.Utils
+package com.example.costlyticmoneymanagement.utils
 
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping

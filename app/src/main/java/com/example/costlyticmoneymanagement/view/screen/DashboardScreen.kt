@@ -21,9 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.costlyticmoneymanagement.R
-import com.example.costlyticmoneymanagement.model.data.DashboardHistoryDataItem
 import com.example.costlyticmoneymanagement.model.data.TransactionRecord
-import com.example.costlyticmoneymanagement.utils.RenderUrlImage
 import com.example.costlyticmoneymanagement.viewmodel.DashboardViewModel
 import java.text.SimpleDateFormat
 import java.util.Date

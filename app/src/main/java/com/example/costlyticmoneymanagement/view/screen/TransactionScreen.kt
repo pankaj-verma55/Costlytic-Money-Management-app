@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.costlyticmoneymanagement.R
 import com.example.costlyticmoneymanagement.model.data.TransactionListItem
-import com.example.costlyticmoneymanagement.utils.RenderUrlImage
+import com.example.costlyticmoneymanagement.utils.*
 import com.example.costlyticmoneymanagement.viewmodel.TransactionListViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -337,7 +337,7 @@ private fun TransactionRowItem(
             )
     ) {
         if (item.image.isNotBlank()) {
-            RenderUrlImage(
+            ImageRender(
                 imageUrl = item.image,
                 contentDescription = item.title,
                 modifier = Modifier
