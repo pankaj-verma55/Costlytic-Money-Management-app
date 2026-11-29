@@ -1,6 +1,7 @@
 package com.example.costlyticmoneymanagement.model.firebaseRepo
 
 import android.util.Log
+import com.example.costlyticmoneymanagement.model.data.DashboardUiState
 import com.example.costlyticmoneymanagement.model.data.WalletItem
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
@@ -10,6 +11,8 @@ import com.google.firebase.database.ValueEventListener
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.Transaction
 
 class WalletRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
@@ -68,6 +71,77 @@ class WalletRepository(
 
         banksRef.addValueEventListener(listener)
         awaitClose { banksRef.removeEventListener(listener) }
+    }
+
+//    fun addAccountBalance(
+//        accountItem: DashboardUiState,
+//        onResult: (Result<Unit>) -> Unit
+//    ) {
+//        val uid = auth.currentUser?.uid
+//            ?: return onResult(Result.failure(Exception("User not logged in")))
+//
+//        val accountBalanceRef = db.getReference("add_account_balance").child(uid)
+//
+//        accountBalanceRef.get()
+//            .addOnSuccessListener { snapshot ->
+//                // Auto-generates sequential IDs: "0", "1", "2", ...
+//                val maxId = snapshot.children
+//                    .mapNotNull { it.key?.toIntOrNull() }
+//                    .maxOrNull() ?: -1
+//
+//                val nextId = (maxId + 1).toString()
+//                val finalData = accountItem.copy(id = nextId.toInt())
+//
+//                // Writes the data to Firebase Realtime Database
+//                accountBalanceRef.child(nextId).setValue(finalData)
+//                    .addOnSuccessListener {
+//                        Log.d("AccountBalanceStatus", "Saved at Account balance/$uid/$nextId")
+//                        onResult(Result.success(Unit))
+//                    }
+//                    .addOnFailureListener { e ->
+//                        Log.e("AccountBalanceStatus", "Failed to save: ${e.message}", e)
+//                        onResult(Result.failure(e))
+//                    }
+//            }
+//            .addOnFailureListener { e ->
+//                Log.e("AccountBalanceStatus", "Failed to read IDs: ${e.message}", e)
+//                onResult(Result.failure(e))
+//            }
+//    }
+
+
+    fun addAccountBalance(
+        addedAmount: Double,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+            ?: return onResult(Result.failure(Exception("User not logged in")))
+
+        val totalBalanceRef = db.getReference("add_account_balance")
+            .child(uid)
+            .child("accountBalance")
+
+        totalBalanceRef.runTransaction(object : Transaction.Handler {
+            override fun doTransaction(currentData: MutableData): Transaction.Result {
+                val currentTotal = currentData.getValue(Double::class.java) ?: 0.0
+                currentData.value = currentTotal + addedAmount
+                return Transaction.success(currentData)
+            }
+
+            override fun onComplete(
+                error: DatabaseError?,
+                committed: Boolean,
+                snapshot: DataSnapshot?
+            ) {
+                if (error != null) {
+                    Log.e("AccountBalanceStatus", "Failed: ${error.message}")
+                    onResult(Result.failure(error.toException()))
+                } else {
+                    Log.d("AccountBalanceStatus", "New Total Balance: ${snapshot?.value}")
+                    onResult(Result.success(Unit))
+                }
+            }
+        })
     }
 
     fun addWallet(

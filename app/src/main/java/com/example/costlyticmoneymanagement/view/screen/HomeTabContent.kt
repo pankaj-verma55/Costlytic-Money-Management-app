@@ -59,44 +59,6 @@ fun HomeTabContent(
     onNavigateToProfile: () -> Unit,
     onNavigateToMoney: (typeKey: String, typeValue: String) -> Unit
 ) {
-//    val dummyList = remember {
-//        listOf(
-//            DashboardHistoryDataItem(
-//                image = "https://via.placeholder.com/100",
-//                price = "₹2500",
-//                time = "10:30 AM"
-//            ),
-//            DashboardHistoryDataItem(
-//                image = "https://via.placeholder.com/100",
-//                price = "₹2500",
-//                time = "10:30 AM"
-//            ),
-//            DashboardHistoryDataItem(
-//                image = "https://via.placeholder.com/100",
-//                price = "₹2500",
-//                time = "10:30 AM"
-//            ),
-//            DashboardHistoryDataItem(
-//                image = "https://via.placeholder.com/100",
-//                price = "₹2500",
-//                time = "10:30 AM"
-//            ),
-//            DashboardHistoryDataItem(
-//                image = "https://via.placeholder.com/100",
-//                price = "₹1200",
-//                time = "Yesterday"
-//            ),
-//            DashboardHistoryDataItem(
-//                image = "https://via.placeholder.com/100",
-//                price = "₹5400",
-//                time = "12 Feb 2026"
-//            )
-//        )
-//    }
-//
-//    val dummyChartData = remember {
-//        listOf(120f, 250f, 180f, 300f, 900f, 220f, 350f)
-//    }
 
     val monthOptions = remember {
         listOf(
